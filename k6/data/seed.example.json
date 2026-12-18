@@ -1,20 +1,27 @@
 {
+  "_comment_cases": "Used by: GetCaseByNumber (caseNumber), GetCaseEvents (id), GetCaseMessages (id), GetCaseVotingSessions (id, boardEntityCode). Required for every read scenario.",
   "cases": [
     { "id": 0, "caseNumber": "REPLACE_ME", "boardEntityCode": "REPLACE_ME" }
   ],
+  "_comment_appeals": "Used by: GetAppeal (id), GetCaseByAppealId (appealId). Optional: leave empty to skip these endpoints.",
   "appeals": [
     { "id": 0 }
   ],
+  "_comment_events": "Used by: GetRegistrationForm (eventId), GetRegistrationResponses (eventId). Optional: leave empty to skip these endpoints.",
   "events": [
     { "id": 0 }
   ],
+  "_comment_registrationResponses": "Used by: GetRegistrationResponse (responseId). Optional: leave empty to skip this endpoint.",
   "registrationResponses": [
     { "id": "REPLACE_ME" }
   ],
-  "panelMembersRequests": [],
+  "_comment_panelMembersRequests": "Used by: GetVotingSessionPanelMembers. The whole object is sent as the request body (boardEntityCode, votingSessionId). Optional: leave empty to skip.",
+  "panelMembersRequests": [{ "boardEntityCode": "REPLACE_ME", "votingSessionId": 0 }],
+  "_comment_votingRounds": "Used by (spike-voting scenario only): GetCaseVotingSessions (caseId, boardEntityCode, when present), CastVote (id as votingRoundId). Required for perf:spike.",
   "votingRounds": [
     { "id": "REPLACE_ME", "caseId": 0, "boardEntityCode": "REPLACE_ME" }
   ],
+  "_comment_writes": "Used only when ENABLE_WRITES=true: AddEvent/UpdateEvent (eventCaseId, organizerUserId), AddGroupMember/ChangeGroupMemberRole (memberEntityId, memberCandidates, memberRoles). The same fields are reused by cleanup (GetCaseEvents, DeleteEvent, RemoveGroupMember) in setup and teardown.",
   "writes": {
     "organizerUserId": "REPLACE_ME",
     "eventCaseId": 0,

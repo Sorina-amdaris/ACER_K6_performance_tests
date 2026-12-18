@@ -26,6 +26,14 @@ function fail(message) {
   process.exit(1);
 }
 
+// Local time, sortable and filesystem-safe, so repeated runs don't overwrite each other's
+// summary and report files.
+function timestampSuffix() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+}
+
 // Values already present in the environment win over the .env file.
 function loadDotEnv(file) {
   if (!existsSync(file)) return;
@@ -55,18 +63,24 @@ if (!String(process.env.TOKEN || '').trim()) {
 }
 
 mkdirSync(join(root, 'results'), { recursive: true });
+const ts = timestampSuffix();
+const summaryFile = join('results', `${scenario}-summary-${ts}.json`);
+const reportFile = join('results', `${scenario}-report-${ts}.html`);
 
 // HTML report from k6's built-in dashboard. Set K6_WEB_DASHBOARD=false to switch it off.
 const SHORT_SCENARIOS = ['smoke', 'spike'];
 const reportDefaults = {
   K6_WEB_DASHBOARD: 'true',
-  K6_WEB_DASHBOARD_EXPORT: join('results', `${scenario}-report.html`),
+  K6_WEB_DASHBOARD_EXPORT: reportFile,
   // k6 skips the report when a run is shorter than a few sampling periods.
   K6_WEB_DASHBOARD_PERIOD: SHORT_SCENARIOS.includes(scenario) ? '2s' : '10s',
 };
 for (const [name, value] of Object.entries(reportDefaults)) {
   if (!process.env[name]) process.env[name] = value;
 }
+
+console.log(`run-k6: summary -> ${summaryFile}`);
+console.log(`run-k6: report  -> ${reportFile}`);
 
 const result = spawnSync(
   'k6',
@@ -75,7 +89,7 @@ const result = spawnSync(
     '-e',
     `BASE_URL=${baseUrl}`,
     '--summary-export',
-    join('results', `${scenario}-summary.json`),
+    summaryFile,
     ...extraArgs,
     join('k6', 'scenarios', SCENARIOS[scenario]),
   ],

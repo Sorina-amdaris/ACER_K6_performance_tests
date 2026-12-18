@@ -68,6 +68,7 @@ export function thresholdsFor(endpointNames) {
   for (const name of endpointNames) {
     const endpoint = ENDPOINTS[name];
     if (!endpoint) throw new Error(`Unknown endpoint "${name}".`);
+    if (endpoint.disabled) continue;
     if (!kinds.includes(endpoint.kind)) kinds.push(endpoint.kind);
     const p95 = (t.p95MsPerEndpoint || {})[name] || t.p95Ms[endpoint.kind];
     thresholds[`http_req_duration{endpoint:${name}}`] = [`p(95)<${p95}`];

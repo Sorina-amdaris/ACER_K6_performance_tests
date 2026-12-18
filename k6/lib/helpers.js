@@ -8,6 +8,7 @@ import { ENDPOINTS } from './endpoints.js';
 import { checkResponse } from './checks.js';
 
 const ANY_NON_SERVER_ERROR = http.expectedStatuses({ min: 200, max: 499 });
+const disabledWarned = new Set();
 
 function toQueryString(query) {
   const pairs = Object.keys(query || {}).map(
@@ -24,6 +25,15 @@ function toQueryString(query) {
 export function callApi(name, { query, body, kind, lenient } = {}) {
   const endpoint = ENDPOINTS[name];
   if (!endpoint) throw new Error(`Unknown endpoint "${name}".`);
+
+  if (endpoint.disabled) {
+    if (!disabledWarned.has(name)) {
+      disabledWarned.add(name);
+      console.warn(`[disabled] ${name} is never called: ${endpoint.disabled}`);
+    }
+    // No request is sent. status: 0 so callers that check `res.status === 200` degrade safely.
+    return { status: 0, body: null, error: 'disabled', disabled: true };
+  }
 
   const params = {
     headers: authHeaders(),

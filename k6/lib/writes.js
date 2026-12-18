@@ -1,7 +1,10 @@
 // Low-volume writes and their cleanup. Everything here is opt-in (see ENABLE_WRITES and
 // ENABLE_PERMANENT_WRITES in config.js) because it persists data in a shared environment.
 //
-// Deletes happen only in setup and teardown, never inside a load iteration.
+// Deletes happen only in setup and teardown, never inside a load iteration, with one documented
+// exception: writeEvent() below deletes the event it just created right away, because cleanup
+// normally finds it through GetCaseEvents, which is currently disabled (see endpoints.js and the
+// README's Known gaps). Remove that exception once GetCaseEvents works again.
 
 import { group } from 'k6';
 import { seed } from './data.js';
@@ -43,6 +46,9 @@ function writeEvent() {
         endDate: isoFromNow(30, 1),
         isAllDayEvent: false,
         location: 'k6 performance test',
+        // The spec marks this optional on both AddEvent and UpdateEvent, but DEV rejects both
+        // without it (400 "'Category' is required"). Must be one of: On site, Hybrid, Online.
+        category: 'Online',
         status: 'Draft',
         caseId: w.eventCaseId,
       },
@@ -55,6 +61,19 @@ function writeEvent() {
         title,
         description: `${NOTE} Updated.`,
         status: 'Draft',
+        // Same DEV-only requirement as AddEvent above.
+        category: 'Online',
+        organizerUserId: w.organizerUserId,
+      },
+    });
+    // Self-cleaning exception to "deletes only in setup/teardown" (see the file header comment):
+    // GetCaseEvents is disabled, so the usual cleanup sweep can't find this event afterward.
+    // Deleting it immediately keeps the guarantee that writes are reversible.
+    callApi('DeleteEvent', {
+      body: {
+        eventId: event.id,
+        status: event.status,
+        outlookEventId: event.outlookEventId,
         organizerUserId: w.organizerUserId,
       },
     });
@@ -119,9 +138,12 @@ export function permanentWriteIteration() {
   });
 }
 
-// Removes what the reversible writes left behind: events whose title starts with the k6-perf
-// prefix, and the reserved member candidates. Runs before the test (leftovers of an aborted
-// run) and after it.
+// Removes what the reversible writes left behind: the reserved member candidates, plus any
+// pre-existing k6-perf events found via GetCaseEvents. This is a secondary safety net for
+// events now (writeEvent() deletes its own event immediately, see above); it still matters for
+// leftovers from before that fix, or from a run that crashed mid-iteration, and it will resume
+// working on its own once GetCaseEvents is enabled again. Runs before the test (leftovers of an
+// aborted run) and after it.
 export function cleanupWrites(phase) {
   const w = seed.writes[0];
   let deleted = 0;

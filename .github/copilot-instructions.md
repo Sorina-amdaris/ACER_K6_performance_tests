@@ -31,8 +31,14 @@ This repository holds k6 performance tests for the ACER API. It contains tests o
   short window, and low-volume writes.
 - Entities (WG, TF, BOA, AB, BOR), voting sessions and rounds are created once outside the
   tests. Reference them through `k6/data/seed.json`; never create them in a test.
-- Deletes run only in setup and teardown, for cleanup. Never put a delete in a load scenario,
-  and only delete records the tests created (titles starting with `k6-perf`).
+- Deletes run only in setup and teardown, for cleanup, with one documented exception: the
+  `AddEvent`/`UpdateEvent` write pair in `k6/lib/writes.js` deletes the event it just created
+  immediately afterward, in the same iteration. This exists because cleanup normally finds
+  `k6-perf` events via `GetCaseEvents`, which is currently disabled (see the README's Known
+  gaps), so the setup/teardown sweep cannot see them. Outside that one case, never put a delete
+  in a load scenario, and only ever delete records the tests created (titles starting with
+  `k6-perf`). Remove the exception once `GetCaseEvents` works again and teardown-based cleanup
+  can take over.
 - Writes stay opt-in behind `ENABLE_WRITES` and `ENABLE_PERMANENT_WRITES`. DEV is connected to
   real Outlook mailboxes: never add attendees to an event and never call an endpoint that sends
   email or invitations.

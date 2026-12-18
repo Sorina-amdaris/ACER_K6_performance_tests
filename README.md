@@ -35,8 +35,10 @@ npm run perf:soak
 ```
 
 Start with `perf:smoke`. Each command reads `.env`, checks `BASE_URL` and `TOKEN`, runs k6 and
-writes `results/<scenario>-summary.json` and `results/<scenario>-report.html`. Extra k6 arguments
-go after `--`, for example `npm run perf:load -- --http-debug`.
+writes `results/<scenario>-summary-<timestamp>.json` and `results/<scenario>-report-<timestamp>.html`,
+where `<timestamp>` is the local run time (`YYYYMMDD-HHMMSS`), so repeated runs never overwrite an
+earlier one. The console output names both files. Extra k6 arguments go after `--`, for example
+`npm run perf:load -- --http-debug`.
 
 Override the defaults for a single run with environment variables:
 
@@ -80,10 +82,11 @@ Generated from [.github/docs/openapi.json](./.github/docs/openapi.json); the cat
 | Endpoint | Method | Used in |
 |---|---|---|
 | `GetCases`, `GetCaseByNumber`, `GetCaseByAppealId` | GET | smoke, load, peak, soak |
-| `GetAppeals`, `GetAppeal`, `GetCaseMessages` | GET | smoke, load, peak, soak |
-| `GetCaseEvents` | GET | smoke, load, peak, soak |
+| `GetAppeals`, `GetAppeal` | GET | smoke, load, peak, soak |
+| `GetCaseMessages` *(disabled, see [Known gaps](#known-gaps))* | GET | not called |
+| `GetCaseEvents` *(disabled, see [Known gaps](#known-gaps))* | GET | not called |
 | `GetRegistrationForm`, `GetRegistrationResponses`, `GetRegistrationResponse` | GET | smoke, load, peak, soak |
-| `GetCaseVotingSessions` | GET | smoke, load, peak, soak, spike |
+| `GetCaseVotingSessions` *(disabled, see [Known gaps](#known-gaps))* | GET | not called |
 | `GetVotingSessionPanelMembers` | POST (read) | smoke, load, peak, soak, when `panelMembersRequests` is seeded |
 | `CastVote` | POST | spike |
 | `AddEvent`, `UpdateEvent`, `AddGroupMember`, `ChangeGroupMemberRole` | POST | load, peak, soak with `ENABLE_WRITES=true` |
@@ -100,9 +103,17 @@ case messages and anything that talks to Outlook.
 All writes are **off by default**. DEV is connected to real Outlook mailboxes, and cases and
 appeals cannot be deleted through the API.
 
+> **Events clean themselves up immediately, not in teardown.** Cleanup would normally find
+> `k6-perf` events via `GetCaseEvents`, but that endpoint is currently disabled (see
+> [Known gaps](#known-gaps)) because it returns 403 for this token. Until it's re-enabled,
+> [k6/lib/writes.js](./k6/lib/writes.js) deletes each event right after creating and updating it,
+> in the same iteration — a documented, narrow exception to the "deletes only in setup/teardown"
+> rule (see [copilot-instructions.md](./.github/copilot-instructions.md)). Remove that exception
+> once `GetCaseEvents` works again and the usual teardown sweep can take over.
+
 | Flag | What it adds | Side effects |
 |---|---|---|
-| `ENABLE_WRITES=true` | A draft event is created and updated; a reserved user is added to a group and has their role changed. Rate: `writesPerMinute` in the config. | Events are created as `Draft` with no attendees, so no invitation should go out. Confirm with the development team that a draft event sends nothing before enabling. Everything is removed in setup and teardown: events whose title starts with `k6-perf`, and the reserved member candidates. |
+| `ENABLE_WRITES=true` | A draft event is created, updated and deleted again (same iteration); a reserved user is added to a group and has their role changed. Rate: `writesPerMinute` in the config. | Events are created as `Draft` with no attendees, so no invitation should go out. Confirm with the development team that a draft event sends nothing before enabling. Nothing should remain afterward: the event deletes itself immediately, and the group member reset happens in setup and teardown as before. |
 | `ENABLE_PERMANENT_WRITES=true` | `PERMANENT_WRITES` iterations (default 2) of create case, update case, create appeal. | **Permanent.** The records stay in DEV. They are titled `k6-perf ...` and use case numbers in the years 9000 to 9999. The appellant is a company, the only appellant type without an email address. |
 | `perf:spike` | One `CastVote` per voter. | Real votes, recorded for the user who owns `TOKEN`. Use an open voting round created for testing. |
 
@@ -138,18 +149,19 @@ expire before the run ends, or if the API rejects it.
 | `appeals` | `id` | `GetAppeal`, `GetCaseByAppealId` |
 | `events` | `id` | `GetRegistrationForm`, `GetRegistrationResponses` |
 | `registrationResponses` | `id` | `GetRegistrationResponse` |
-| `panelMembersRequests` | Complete request bodies | `GetVotingSessionPanelMembers`. The spec does not document this body, so paste real ones here. |
+| `panelMembersRequests` | `boardEntityCode`, `votingSessionId` | `GetVotingSessionPanelMembers`. The spec does not document this body; shape confirmed from a browser capture: `{ "boardEntityCode": "...", "votingSessionId": 37 }`. |
 | `votingRounds` | `id`; optional `caseId` and `boardEntityCode` | Spike (required). Voters are spread across the listed rounds. Remove `caseId` and `boardEntityCode` for rounds that do not belong to a case. |
 | `writes` | `organizerUserId`, `eventCaseId`, `memberEntityId`, `memberCandidates`, `memberRoles` (two different roles) | Only with `ENABLE_WRITES=true` |
 
 ## Reading the results
 
-k6 prints a summary at the end and the same data is saved to `results/<scenario>-summary.json`.
+k6 prints a summary at the end and the same data is saved to
+`results/<scenario>-summary-<timestamp>.json`.
 
-Each `npm run perf:*` run also writes `results/<scenario>-report.html`, a report with charts of
-response times, request rate and errors over time. Open it in a browser. While a test is running,
-the same charts are live at `http://127.0.0.1:5665`. Set `K6_WEB_DASHBOARD=false` to switch the
-report off. Calling `k6 run` directly does not produce it.
+Each `npm run perf:*` run also writes `results/<scenario>-report-<timestamp>.html`, a report with
+charts of response times, request rate and errors over time. Open it in a browser. While a test is
+running, the same charts are live at `http://127.0.0.1:5665`. Set `K6_WEB_DASHBOARD=false` to
+switch the report off. Calling `k6 run` directly does not produce it.
 
 - **THRESHOLDS** is the verdict. A `✓` means the target was met, a `✗` means it was not.
   The exit code is `0` when every threshold passes and `99` when at least one fails.
@@ -213,6 +225,17 @@ test/guard.test.js         Unit tests for the BASE_URL guard (npm test)
 
 ## Known gaps
 
+- `GetCaseEvents`, `GetCaseMessages` and `GetCaseVotingSessions` return `403 Not authorized` on
+  every call in DEV as of now; they look unimplemented rather than application-level failures.
+  They are disabled in [k6/lib/endpoints.js](./k6/lib/endpoints.js) (the `disabled` field), so
+  `callApi` never sends them — no HTTP request is made, and the per-endpoint threshold is
+  skipped. The flows that used them (`browseCases`, `browseEvents`, `viewVoting`, the voting
+  spike's session lookup) still run their other requests. **This also means the `ENABLE_WRITES`
+  event cleanup can no longer find leftover `k6-perf` events to sweep up in setup/teardown**, so
+  [k6/lib/writes.js](./k6/lib/writes.js) deletes each event immediately instead, as a documented
+  exception (see [Writes: handle with care](#writes-handle-with-care)). Remove the `disabled`
+  field, and that exception, once the application grants the test token access to these
+  operations.
 - The spec has no list or detail endpoints for groups (WG, TF, AB, BoR), members, group events
   or voting rounds, and no search or export. Events and voting sessions are only reachable
   through a case. The target mix of about 75% GET across those areas cannot be reproduced until
@@ -220,6 +243,9 @@ test/guard.test.js         Unit tests for the BASE_URL guard (npm test)
 - The voting spike uses one token for all voters, so every vote comes from the same user. This
   measures `CastVote` under concurrency, not 120 distinct ballots. If the API rejects repeat
   votes, the spike reports failed checks. A realistic spike needs one token per voter.
+- `category` is optional per the spec on both `AddEvent` and `UpdateEvent`, but DEV rejects both
+  without it (`400 "'Category' is required. 'Category' must be one of: On site, Hybrid, Online."`).
+  The write flow in [k6/lib/writes.js](./k6/lib/writes.js) always sends `category: "Online"`.
 - The production hostname is not known yet. Add it to `PRODUCTION_PATTERNS` in
   [k6/lib/guard.js](./k6/lib/guard.js) once it is.
 - The spec does not match DEV everywhere. It documents list responses as bare arrays, but
