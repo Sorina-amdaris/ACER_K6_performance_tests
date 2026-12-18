@@ -1,0 +1,2397 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "ACER Azure Functions API",
+    "description": "Azure Functions API for the ACER (European Union Agency for the Cooperation of Energy Regulators) Board of Appeal System",
+    "version": "1.0.0",
+    "contact": {
+      "name": "ACER Support",
+      "url": "https://www.acer.europa.eu"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://your-function-app.azurewebsites.net/api",
+      "description": "Production API"
+    },
+    {
+      "url": "http://localhost:7071/api",
+      "description": "Local Development"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Events",
+      "description": "Event management endpoints"
+    },
+    {
+      "name": "Cases",
+      "description": "Case management endpoints"
+    },
+    {
+      "name": "Registration",
+      "description": "Registration and form management"
+    },
+    {
+      "name": "Voting",
+      "description": "Voting session and voting management"
+    },
+    {
+      "name": "Appeals",
+      "description": "Appeal and case message management"
+    },
+    {
+      "name": "Proxies",
+      "description": "Proxy assignment management"
+    },
+    {
+      "name": "Users",
+      "description": "User management endpoints"
+    },
+    {
+      "name": "Entities",
+      "description": "Entity and group member management"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Azure AD Bearer token"
+      }
+    },
+    "schemas": {
+      "EventData": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Event ID"
+          },
+          "title": {
+            "type": "string",
+            "description": "Event title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Event description"
+          },
+          "eventDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Event start date and time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Event end date and time"
+          },
+          "isAllDayEvent": {
+            "type": "boolean",
+            "description": "Whether this is an all-day event"
+          },
+          "location": {
+            "type": "string",
+            "description": "Event location"
+          },
+          "category": {
+            "type": "string",
+            "description": "Event category"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Draft", "Published", "Cancelled"],
+            "description": "Event status"
+          },
+          "outlookEventId": {
+            "type": "string",
+            "description": "Outlook event identifier"
+          },
+          "hasVotingSession": {
+            "type": "boolean",
+            "description": "Whether this event has a voting session"
+          },
+          "entityId": {
+            "type": "integer",
+            "description": "Associated entity ID"
+          },
+          "caseId": {
+            "type": "integer",
+            "description": "Associated case ID"
+          }
+        }
+      },
+      "AddEventRequest": {
+        "type": "object",
+        "required": ["title", "eventDate", "endDate"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Event title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Event description"
+          },
+          "eventDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Event start date and time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Event end date and time"
+          },
+          "isAllDayEvent": {
+            "type": "boolean",
+            "description": "Whether this is an all-day event"
+          },
+          "location": {
+            "type": "string",
+            "description": "Event location"
+          },
+          "category": {
+            "type": "string",
+            "description": "Event category"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Draft", "Published"],
+            "default": "Draft"
+          },
+          "entityMembers": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Entity member IDs to invite"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "User IDs to invite as optional attendees"
+          },
+          "guestAttendees": {
+            "type": "string",
+            "description": "Comma or semicolon-separated guest email addresses"
+          },
+          "entityId": {
+            "type": "integer",
+            "description": "Associated entity ID"
+          },
+          "caseId": {
+            "type": "integer",
+            "description": "Associated case ID"
+          }
+        }
+      },
+      "UpdateEventRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Event ID to update"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "eventDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isAllDayEvent": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["Draft", "Published", "Cancelled"]
+          },
+          "organizerUserId": {
+            "type": "string",
+            "description": "Azure AD User ID of event organizer"
+          },
+          "cancellationMessage": {
+            "type": "string",
+            "description": "Message to send when cancelling"
+          }
+        }
+      },
+      "DeleteEventRequest": {
+        "type": "object",
+        "required": ["eventId", "organizerUserId"],
+        "properties": {
+          "eventId": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "outlookEventId": {
+            "type": "string"
+          },
+          "organizerUserId": {
+            "type": "string",
+            "description": "Azure AD User ID"
+          }
+        }
+      },
+      "RespondToEventInvitationRequest": {
+        "type": "object",
+        "required": ["iCalUId", "response"],
+        "properties": {
+          "iCalUId": {
+            "type": "string",
+            "description": "Outlook event iCalUId"
+          },
+          "response": {
+            "type": "string",
+            "enum": ["accept", "decline", "tentativelyaccept"],
+            "description": "Response to the invitation"
+          },
+          "comment": {
+            "type": "string",
+            "description": "Optional response comment"
+          }
+        }
+      },
+      "GetOutlookEventRequest": {
+        "type": "object",
+        "required": ["iCalUId", "upn"],
+        "properties": {
+          "iCalUId": {
+            "type": "string",
+            "description": "Outlook event iCalUId"
+          },
+          "upn": {
+            "type": "string",
+            "description": "User principal name (email)"
+          }
+        }
+      },
+      "RegistrationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "integer"
+          },
+          "respondentId": {
+            "type": "string"
+          },
+          "respondentEmail": {
+            "type": "string"
+          },
+          "respondentName": {
+            "type": "string"
+          },
+          "eventTitle": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SubmitRegistrationRequest": {
+        "type": "object",
+        "required": ["eventId", "respondentEmail", "responseData"],
+        "properties": {
+          "eventId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Event ID - required and must be valid"
+          },
+          "respondentId": {
+            "type": "string",
+            "description": "SharePoint user ID of respondent (optional)"
+          },
+          "respondentEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "Email address of respondent - required and must be valid email"
+          },
+          "responseData": {
+            "type": "object",
+            "description": "Response data - required"
+          },
+          "isDraft": {
+            "type": "boolean",
+            "description": "Draft status - must be specified"
+          }
+        }
+      },
+      "RegistrationForm": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "integer"
+          },
+          "formId": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "CreateRegistrationFormRequest": {
+        "type": "object",
+        "required": ["eventId", "fields"],
+        "properties": {
+          "eventId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Event ID - required"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "minItems": 1,
+            "description": "Form fields - all items required (not null)"
+          }
+        }
+      },
+      "UpdateRegistrationFormRequest": {
+        "type": "object",
+        "required": ["formId", "fields"],
+        "properties": {
+          "formId": {
+            "type": "string",
+            "description": "Form ID - required"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "minItems": 1,
+            "description": "Form fields - all items required (not null)"
+          }
+        }
+      },
+      "ProxyManagementRequest": {
+        "type": "object",
+        "required": ["responseId", "proxyId", "action"],
+        "properties": {
+          "responseId": {
+            "type": "string",
+            "description": "Registration response ID"
+          },
+          "proxyId": {
+            "type": "string",
+            "description": "Proxy user ID"
+          },
+          "action": {
+            "type": "string",
+            "enum": ["Accept", "Reject"],
+            "description": "Action to take on proxy"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Optional reason for rejection"
+          }
+        }
+      },
+      "AcceptProxyRequest": {
+        "type": "object",
+        "required": ["responseId", "proxyId"],
+        "properties": {
+          "responseId": {
+            "type": "string"
+          },
+          "proxyId": {
+            "type": "string"
+          }
+        }
+      },
+      "RejectProxyRequest": {
+        "type": "object",
+        "required": ["responseId", "proxyId"],
+        "properties": {
+          "responseId": {
+            "type": "string"
+          },
+          "proxyId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "ProxyManagementResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "CaseData": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "caseNumber": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateCaseRequest": {
+        "type": "object",
+        "required": ["caseNumber", "title"],
+        "properties": {
+          "caseNumber": {
+            "type": "string",
+            "pattern": "^A-\\d{3}-\\d{4}$",
+            "description": "Case number - must be valid format (e.g., A-001-2023)"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9 \\-]*$",
+            "description": "Case title - alphanumeric, spaces, hyphens only"
+          },
+          "description": {
+            "type": "string",
+            "description": "Case description"
+          }
+        }
+      },
+      "UpdateCaseRequest": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Case ID - required and must be valid"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9 \\-]*$",
+            "description": "Case title - alphanumeric, spaces, hyphens only"
+          },
+          "description": {
+            "type": "string",
+            "description": "Case description"
+          }
+        }
+      },
+      "ChangeCaseStatusRequest": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Case ID - required and must be valid"
+          },
+          "status": {
+            "type": "string",
+            "description": "New case status - required"
+          }
+        }
+      },
+      "VotingSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "caseId": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "AddVotingSessionRequest": {
+        "type": "object",
+        "required": ["boardEntityCode", "startDate", "endDate", "title"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Voting session title"
+          },
+          "boardEntityCode": {
+            "type": "string",
+            "description": "Board entity code"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Voting session start date - required and cannot be default"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Voting session end date - must be after start date"
+          },
+          "eventId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Associated event ID (optional)"
+          },
+          "caseId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Case ID (required for BoA board voting)"
+          }
+        }
+      },
+      "CastVoteRequest": {
+        "type": "object",
+        "required": ["votingRoundId", "option"],
+        "properties": {
+          "votingRoundId": {
+            "type": "string",
+            "description": "Voting round ID"
+          },
+          "option": {
+            "type": "string",
+            "enum": ["Yes", "No", "Abstain"],
+            "description": "Vote option"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateUserRequest": {
+        "type": "object",
+        "required": ["userPrincipalName", "mailNickname", "email", "password"],
+        "properties": {
+          "userPrincipalName": {
+            "type": "string",
+            "maxLength": 100,
+            "format": "email",
+            "description": "User principal name (email format)"
+          },
+          "mailNickname": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[a-zA-Z0-9._%+\\-]+$",
+            "description": "Mail nickname - alphanumeric, dots, underscores, percent, plus, hyphen only"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[a-zA-Z0-9 \\-]*$",
+            "description": "Display name - alphanumeric, spaces, hyphens only"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 100,
+            "format": "email",
+            "description": "Email address - must be valid email and contain mail nickname"
+          },
+          "password": {
+            "type": "string",
+            "description": "Temporary password - must be at least 8 characters with uppercase, lowercase, and numbers"
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[a-zA-Z0-9 \\-]*$"
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[a-zA-Z0-9 \\-]*$"
+          },
+          "organisation": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[a-zA-Z0-9 \\-]*$"
+          }
+        }
+      },
+      "UpdateUserRequest": {
+        "type": "object",
+        "required": ["userId"],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "User ID - required"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 50,
+            "pattern": "^[a-zA-Z0-9 \\-]*$",
+            "description": "Display name - alphanumeric, spaces, hyphens only"
+          }
+        }
+      },
+      "DeleteUserRequest": {
+        "type": "object",
+        "required": ["userId"],
+        "properties": {
+          "userId": {
+            "type": "string"
+          }
+        }
+      },
+      "Entity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateEntityRequest": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Entity ID - required and must be valid"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9 \\-]*$",
+            "description": "Entity name - alphanumeric, spaces, hyphens only"
+          }
+        }
+      },
+      "AddEntityMemberRequest": {
+        "type": "object",
+        "required": ["entityId", "userId", "role"],
+        "properties": {
+          "entityId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Entity ID - required and must be valid"
+          },
+          "userId": {
+            "type": "string",
+            "description": "User ID - required"
+          },
+          "role": {
+            "type": "string",
+            "description": "Member role - required"
+          }
+        }
+      },
+      "Appeal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "caseId": {
+            "type": "integer"
+          },
+          "appellantName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateAppealRequest": {
+        "type": "object",
+        "required": ["caseId", "appellantType"],
+        "properties": {
+          "caseId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "appellantType": {
+            "type": "string",
+            "enum": ["CompanyAssociation", "Individual", "NRA"],
+            "description": "Appellant type - must be CompanyAssociation, Individual, or NRA"
+          },
+          "title": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9 \\-]*$",
+            "description": "Appeal title - alphanumeric, spaces, hyphens only"
+          },
+          "description": {
+            "type": "string",
+            "description": "Appeal description"
+          },
+          "companyAssociationName": {
+            "type": "string",
+            "description": "Required if appellantType is CompanyAssociation"
+          },
+          "companyRegistrationNumber": {
+            "type": "string",
+            "description": "Required if appellantType is CompanyAssociation"
+          },
+          "companyCountryOfIncorporation": {
+            "type": "string",
+            "description": "Required if appellantType is CompanyAssociation"
+          },
+          "companyAddress": {
+            "type": "string",
+            "description": "Required if appellantType is CompanyAssociation"
+          },
+          "companyLegalRepresentativeName": {
+            "type": "string",
+            "description": "Required if appellantType is CompanyAssociation"
+          },
+          "individualFirstName": {
+            "type": "string",
+            "description": "Required if appellantType is Individual"
+          },
+          "individualLastName": {
+            "type": "string",
+            "description": "Required if appellantType is Individual"
+          },
+          "individualEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "Required if appellantType is Individual"
+          },
+          "nraName": {
+            "type": "string",
+            "description": "Required if appellantType is NRA"
+          },
+          "nraContactPersonName": {
+            "type": "string",
+            "description": "Required if appellantType is NRA"
+          },
+          "nraPosition": {
+            "type": "string",
+            "description": "Required if appellantType is NRA"
+          },
+          "nraOfficialEmail": {
+            "type": "string",
+            "format": "email",
+            "description": "Required if appellantType is NRA"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/GetCaseEvents": {
+      "get": {
+        "tags": ["Events"],
+        "summary": "Get events for a case",
+        "operationId": "getCaseEvents",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Case ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventData"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - Missing ViewCase permission"
+          }
+        }
+      }
+    },
+    "/AddEvent": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Create a new event",
+        "operationId": "addEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - Invalid input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden - Missing AddEvent permission"
+          }
+        }
+      }
+    },
+    "/UpdateEvent": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Update an event",
+        "operationId": "updateEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden - Missing EditEvent permission"
+          }
+        }
+      }
+    },
+    "/DeleteEvent": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Delete an event",
+        "operationId": "deleteEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Event deleted successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden - Missing DeleteEvent permission"
+          }
+        }
+      }
+    },
+    "/CancelEvent": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Cancel an event",
+        "operationId": "cancelEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["outlookEventId", "organizerUserId"],
+                "properties": {
+                  "outlookEventId": {
+                    "type": "string"
+                  },
+                  "cancellationMessage": {
+                    "type": "string"
+                  },
+                  "organizerUserId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Event cancelled successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden - Missing CancelEvent permission"
+          }
+        }
+      }
+    },
+    "/RespondToEventInvitation": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Respond to event invitation",
+        "operationId": "respondToEventInvitation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondToEventInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Response recorded successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/GetOutlookEvent": {
+      "post": {
+        "tags": ["Events"],
+        "summary": "Get Outlook event details",
+        "operationId": "getOutlookEvent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetOutlookEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Outlook event details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/SubmitRegistrationResponse": {
+      "post": {
+        "tags": ["Registration"],
+        "summary": "Submit a registration response",
+        "operationId": "submitRegistrationResponse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRegistrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registration response created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/GetRegistrationResponse": {
+      "get": {
+        "tags": ["Registration"],
+        "summary": "Get a registration response",
+        "operationId": "getRegistrationResponse",
+        "parameters": [
+          {
+            "name": "responseId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Registration response ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registration response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not found or error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/GetRegistrationResponses": {
+      "get": {
+        "tags": ["Registration"],
+        "summary": "Get registration responses for an event",
+        "operationId": "getRegistrationResponses",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Event ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of registration responses",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RegistrationResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/GetRegistrationForm": {
+      "get": {
+        "tags": ["Registration"],
+        "summary": "Get registration form for an event",
+        "operationId": "getRegistrationForm",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Event ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Registration form",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not found or error"
+          }
+        }
+      }
+    },
+    "/CreateRegistrationForm": {
+      "post": {
+        "tags": ["Registration"],
+        "summary": "Create a registration form",
+        "operationId": "createRegistrationForm",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRegistrationFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Form created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          }
+        }
+      }
+    },
+    "/UpdateRegistrationForm": {
+      "put": {
+        "tags": ["Registration"],
+        "summary": "Update a registration form",
+        "operationId": "updateRegistrationForm",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRegistrationFormRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Form updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          }
+        }
+      }
+    },
+    "/ManageProxy": {
+      "post": {
+        "tags": ["Proxies"],
+        "summary": "Manage proxy (accept or reject)",
+        "operationId": "manageProxy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProxyManagementRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Proxy managed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyManagementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden - Missing ManageProxies permission"
+          }
+        }
+      }
+    },
+    "/AcceptProxy": {
+      "post": {
+        "tags": ["Proxies"],
+        "summary": "Accept a proxy assignment",
+        "operationId": "acceptProxy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptProxyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Proxy accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyManagementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/RejectProxy": {
+      "post": {
+        "tags": ["Proxies"],
+        "summary": "Reject a proxy assignment",
+        "operationId": "rejectProxy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectProxyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Proxy rejected and notification sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyManagementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/GetCaseByNumber": {
+      "get": {
+        "tags": ["Cases"],
+        "summary": "Get case by case number",
+        "operationId": "getCaseByNumber",
+        "parameters": [
+          {
+            "name": "caseNumber",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case number"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Case details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/GetCaseByAppealId": {
+      "get": {
+        "tags": ["Cases"],
+        "summary": "Get case by appeal ID",
+        "operationId": "getCaseByAppealId",
+        "parameters": [
+          {
+            "name": "appealId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Case details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/GetCases": {
+      "get": {
+        "tags": ["Cases"],
+        "summary": "Get list of cases",
+        "operationId": "getCases",
+        "responses": {
+          "200": {
+            "description": "List of cases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CaseData"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/CreateCase": {
+      "post": {
+        "tags": ["Cases"],
+        "summary": "Create a new case",
+        "operationId": "createCase",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Case created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseData"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden - Missing CreateCase permission"
+          }
+        }
+      }
+    },
+    "/UpdateCase": {
+      "post": {
+        "tags": ["Cases"],
+        "summary": "Update a case",
+        "operationId": "updateCase",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCaseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Case updated successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/ChangeCaseStatus": {
+      "post": {
+        "tags": ["Cases"],
+        "summary": "Change case status",
+        "operationId": "changeCaseStatus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCaseStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Case status changed successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/SavePanelMemberRequestConfiguration": {
+      "post": {
+        "tags": ["Cases"],
+        "summary": "Save panel member request configuration",
+        "operationId": "savePanelMemberRequestConfiguration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["caseId"],
+                "properties": {
+                  "caseId": {
+                    "type": "integer"
+                  },
+                  "caseDescription": {
+                    "type": "string"
+                  },
+                  "availabilityLabel": {
+                    "type": "string"
+                  },
+                  "availabilityValueOptions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Configuration saved successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/AddCaseParticipant": {
+      "post": {
+        "tags": ["Cases"],
+        "summary": "Add case participant",
+        "operationId": "addCaseParticipant",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["caseId", "userId"],
+                "properties": {
+                  "caseId": {
+                    "type": "integer"
+                  },
+                  "userId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Participant added successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/GetCaseVotingSessions": {
+      "get": {
+        "tags": ["Voting"],
+        "summary": "Get voting sessions for a case",
+        "operationId": "getCaseVotingSessions",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "boardEntityCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of voting sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VotingSession"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/AddVotingSession": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Create a voting session",
+        "operationId": "addVotingSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddVotingSessionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Voting session created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VotingSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/UpdateVotingSession": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Update a voting session",
+        "operationId": "updateVotingSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Voting session updated"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/CancelVotingSession": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Cancel a voting session",
+        "operationId": "cancelVotingSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "boardEntityCode"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Voting session cancelled"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/AddVotingRound": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Add a voting round",
+        "operationId": "addVotingRound",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Voting round created"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/ExtendVotingRound": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Extend a voting round",
+        "operationId": "extendVotingRound",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Voting round extended"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/CloseVotingRound": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Close a voting round",
+        "operationId": "closeVotingRound",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Voting round closed"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/GetVotingSessionPanelMembers": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Get voting session panel members",
+        "operationId": "getVotingSessionPanelMembers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "List of panel members"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/CastVote": {
+      "post": {
+        "tags": ["Voting"],
+        "summary": "Cast a vote",
+        "operationId": "castVote",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CastVoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Vote cast successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/CreateUser": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Create a new user",
+        "operationId": "createUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden - Admin only"
+          }
+        }
+      }
+    },
+    "/UpdateUser": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Update user",
+        "operationId": "updateUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/DeleteUser": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Delete a user",
+        "operationId": "deleteUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "User deleted successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/UpdateEntity": {
+      "post": {
+        "tags": ["Entities"],
+        "summary": "Update an entity",
+        "operationId": "updateEntity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEntityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entity updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/AddGroupMember": {
+      "post": {
+        "tags": ["Entities"],
+        "summary": "Add group member",
+        "operationId": "addGroupMember",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEntityMemberRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Member added successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/RemoveGroupMember": {
+      "post": {
+        "tags": ["Entities"],
+        "summary": "Remove group member",
+        "operationId": "removeGroupMember",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["entityId", "userId", "role"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Member removed successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/ChangeGroupMemberRole": {
+      "post": {
+        "tags": ["Entities"],
+        "summary": "Change group member role",
+        "operationId": "changeGroupMemberRole",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["entityId", "userId", "oldRole", "newRole"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Member role changed successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/DeleteEntity": {
+      "post": {
+        "tags": ["Entities"],
+        "summary": "Delete an entity",
+        "operationId": "deleteEntity",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["entityId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entity deleted successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden - Admin only"
+          }
+        }
+      }
+    },
+    "/GetAppeal": {
+      "get": {
+        "tags": ["Appeals"],
+        "summary": "Get an appeal",
+        "operationId": "getAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Appeal details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appeal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/GetAppeals": {
+      "get": {
+        "tags": ["Appeals"],
+        "summary": "Get list of appeals",
+        "operationId": "getAppeals",
+        "responses": {
+          "200": {
+            "description": "List of appeals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Appeal"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/CreateAppeal": {
+      "post": {
+        "tags": ["Appeals"],
+        "summary": "Create an appeal",
+        "operationId": "createAppeal",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppealRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Appeal created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appeal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/ChangeAppealStatus": {
+      "post": {
+        "tags": ["Appeals"],
+        "summary": "Change appeal status",
+        "operationId": "changeAppealStatus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "status"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Appeal status changed successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/CreateCaseMessage": {
+      "post": {
+        "tags": ["Appeals"],
+        "summary": "Create a case message",
+        "operationId": "createCaseMessage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["caseId"],
+                "properties": {
+                  "caseId": {
+                    "type": "integer"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message created successfully"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        }
+      }
+    },
+    "/GetCaseMessages": {
+      "get": {
+        "tags": ["Appeals"],
+        "summary": "Get case messages",
+        "operationId": "getCaseMessages",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of case messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    }
+  }
+}

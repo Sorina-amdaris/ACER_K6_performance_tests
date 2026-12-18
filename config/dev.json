@@ -1,0 +1,24 @@
+{
+  "name": "dev",
+  "requestTimeout": "60s",
+  "thinkTimeSeconds": { "min": 1, "max": 4 },
+  "thresholds": {
+    "note": "Provisional baselines. There are no NFRs for ACER yet; replace these once the SLOs are agreed.",
+    "errorRate": 0.01,
+    "checksRate": 0.99,
+    "p95Ms": { "read": 1500, "write": 3000, "vote": 2000 },
+    "p95MsPerEndpoint": {
+      "GetCases": 2500,
+      "GetAppeals": 2500,
+      "GetRegistrationResponses": 2500
+    }
+  },
+  "readMix": { "cases": 40, "appeals": 25, "events": 20, "voting": 15 },
+  "profiles": {
+    "smoke": { "vus": 1 },
+    "load": { "vus": 25, "rampUp": "2m", "duration": "10m", "rampDown": "1m", "writesPerMinute": 2 },
+    "peak": { "baselineVus": 25, "vus": 75, "rampUp": "2m", "surge": "1m", "duration": "5m", "rampDown": "2m", "writesPerMinute": 4 },
+    "spike": { "voters": 120, "window": "60s" },
+    "soak": { "vus": 10, "duration": "45m", "writesPerMinute": 1 }
+  }
+}

@@ -1,0 +1,85 @@
+name: Performance tests (DEV)
+
+# Runs k6 against the DEV environment only. Never point these secrets at production.
+#
+# Secrets:   PERF_BASE_URL   base URL of the DEV API, including /api
+#            PERF_TOKEN      bearer token of a DEV test user
+#            PERF_SEED_JSON  content of k6/data/seed.json
+# Variables: PERF_PROD_URL_PATTERNS  optional, comma-separated host fragments that must be refused
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario to run
+        type: choice
+        options: [smoke, load, peak, spike, soak]
+        default: smoke
+      vus:
+        description: Virtual users (blank = scenario default)
+        type: string
+        required: false
+      duration:
+        description: Plateau length such as 10m; voting window for spike (blank = scenario default)
+        type: string
+        required: false
+      enable_writes:
+        description: Also run the reversible low-volume writes (events, group members)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One performance run at a time against the shared environment.
+concurrency:
+  group: perf-dev
+  cancel-in-progress: false
+
+env:
+  K6_VERSION: '1.3.0'
+
+jobs:
+  k6:
+    name: k6 ${{ inputs.scenario }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: ${{ env.K6_VERSION }}
+
+      - name: Write seed data
+        env:
+          PERF_SEED_JSON: ${{ secrets.PERF_SEED_JSON }}
+        run: |
+          if [ -z "$PERF_SEED_JSON" ]; then
+            echo "::error::Secret PERF_SEED_JSON is not set."
+            exit 1
+          fi
+          printf '%s' "$PERF_SEED_JSON" > k6/data/seed.json
+
+      - name: Run k6
+        env:
+          BASE_URL: ${{ secrets.PERF_BASE_URL }}
+          TOKEN: ${{ secrets.PERF_TOKEN }}
+          PROD_URL_PATTERNS: ${{ vars.PERF_PROD_URL_PATTERNS }}
+          SCENARIO: ${{ inputs.scenario }}
+          VUS: ${{ inputs.vus }}
+          DURATION: ${{ inputs.duration }}
+          ENABLE_WRITES: ${{ inputs.enable_writes }}
+        run: |
+          set -o pipefail
+          mkdir -p results
+          node scripts/run-k6.js "$SCENARIO" 2>&1 | tee "results/$SCENARIO-output.txt"
+
+      - name: Upload k6 summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: k6-${{ inputs.scenario }}-${{ github.run_number }}
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30

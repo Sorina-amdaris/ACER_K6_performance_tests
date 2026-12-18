@@ -1,0 +1,13 @@
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+
+# Real IDs of the test environment
+k6/data/seed.json
+
+# k6 output
+results/
+
+node_modules/
+*.log

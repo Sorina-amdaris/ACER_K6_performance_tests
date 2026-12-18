@@ -1,0 +1,18 @@
+{
+  "name": "acer-k6-performance-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "k6 performance tests for the ACER API. DEV only, never production.",
+  "type": "module",
+  "scripts": {
+    "perf:smoke": "node scripts/run-k6.js smoke",
+    "perf:load": "node scripts/run-k6.js load",
+    "perf:peak": "node scripts/run-k6.js peak",
+    "perf:spike": "node scripts/run-k6.js spike",
+    "perf:soak": "node scripts/run-k6.js soak",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

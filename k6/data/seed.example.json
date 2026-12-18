@@ -1,0 +1,25 @@
+{
+  "cases": [
+    { "id": 0, "caseNumber": "REPLACE_ME", "boardEntityCode": "REPLACE_ME" }
+  ],
+  "appeals": [
+    { "id": 0 }
+  ],
+  "events": [
+    { "id": 0 }
+  ],
+  "registrationResponses": [
+    { "id": "REPLACE_ME" }
+  ],
+  "panelMembersRequests": [],
+  "votingRounds": [
+    { "id": "REPLACE_ME", "caseId": 0, "boardEntityCode": "REPLACE_ME" }
+  ],
+  "writes": {
+    "organizerUserId": "REPLACE_ME",
+    "eventCaseId": 0,
+    "memberEntityId": 0,
+    "memberCandidates": ["REPLACE_ME"],
+    "memberRoles": ["REPLACE_ME", "REPLACE_ME"]
+  }
+}
